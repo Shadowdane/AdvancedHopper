@@ -38,3 +38,28 @@ For multiplayer, install Advanced Hopper and Fabric API on both the server and e
 Set each tier's transfer limit in `config/advanced_hopper.toml` or through Mod Menu in single-player. Each limit can be set from 1 to 64. A limit of 1 gives that tier the same transfer size as an unupgraded Advanced Hopper.
 
 Changes saved through Mod Menu apply immediately in single-player. Restart Minecraft after editing the TOML file manually. On a dedicated server, edit the server's config and restart the server. Clients receive the server's active limits when they join.
+
+## Regression tests
+
+Use JDK 25 and the Gradle wrapper from the repository root. A full build compiles both sides of the mod, runs JUnit and starts a headless Fabric GameTest server. No Minecraft client or existing world is needed.
+
+| Goal | Windows PowerShell | Linux or macOS |
+| --- | --- | --- |
+| Full build | `.\gradlew.bat build --continue` | `bash gradlew build --continue` |
+| Configuration only | `.\gradlew.bat test` | `bash gradlew test` |
+| Gameplay only | `.\gradlew.bat runGameTest` | `bash gradlew runGameTest` |
+
+JUnit uses temporary TOML files. GameTests use a separate test mod and the default limits in the server directory under `advancedhopper-fabric/build/run/gameTest`. Tests check both sides of transfers, timing, redstone, upgrade handling and inventory compatibility. Keep test code in `src/test` or `src/gametest` within the Fabric module.
+
+### Reviewing a Minecraft port
+
+Run a clean baseline with `bash gradlew clean build --continue` (PowerShell `.\gradlew.bat clean build --continue`) before and after changing versions. The clean task removes generated output including the test world. GitHub Actions also runs the build on pushes and pull requests. Download the `fabric-test-results` artifact for reports and the server log.
+
+| First failure | What to inspect |
+| --- | --- |
+| Gradle configuration or compilation | Check JDK, Loom, Loader, Fabric API and optional integration versions. Resolve changed Minecraft method signatures. |
+| Server startup | Find the first Mixin or registry error in `build/run/gameTest/logs/latest.log`. Check injection targets in `HopperBlockEntityMixin`. |
+| Transfer or cooldown | Check the named case in `build/test-results/gametest/results.xml`. Compare vanilla and advanced behavior before changing expected counts. |
+| Configuration | Open `build/reports/tests/test/index.html` and compare the bundled TOML with `AdvancedHopperConfig`. |
+
+Paths in the table are relative to `advancedhopper-fabric`. Smoke-test the client menu, Jade tooltips and multiplayer config sync separately before release.

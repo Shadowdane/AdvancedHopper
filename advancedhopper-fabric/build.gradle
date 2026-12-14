@@ -61,3 +61,42 @@ tasks.withType(JavaCompile).configureEach {
     options.release = 25
     options.encoding = 'UTF-8'
 }
+
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = "advancedhopper_test"
+        enableGameTests = true
+        enableClientGameTests = false
+        eula = false
+    }
+}
+
+dependencies {
+    testImplementation platform('org.junit:junit-bom:5.13.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+    workingDir = layout.buildDirectory.get().asFile
+}
+
+tasks.named('runGameTest') {
+    def report = layout.buildDirectory.file('test-results/gametest/results.xml').get().asFile
+    systemProperty 'fabric-api.gametest.report-file', report.absolutePath
+    doFirst {
+        report.parentFile.mkdirs()
+        report.delete()
+    }
+    doLast {
+        // Minecraft includes an always_pass case even when our entrypoint is missing.
+        def cases = new groovy.xml.XmlSlurper().parse(report).testsuite.testcase
+        def count = cases.count { it.@name.text().startsWith('advancedhopper_test:') }
+        if (!count) {
+            throw new GradleException("No Advanced Hopper GameTests ran. Check the fabric-gametest entrypoint.")
+        }
+        logger.lifecycle("Advanced Hopper GameTests: $count")
+    }
+}

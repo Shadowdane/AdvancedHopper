@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "id": "advancedhopper_test",
+  "version": "1.0.0",
+  "entrypoints": {
+    "fabric-gametest": ["net.shadowdane.advancedhopper.HopperGameTests"]
+  }
+}
